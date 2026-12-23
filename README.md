@@ -52,6 +52,14 @@ On Android 13+, the signed APK runs standalone without a computer, USB or ADB. *
 
 During a session, audio and screen content go to the cloud. Muting the microphone keeps screen sharing active. Stop the session to end sharing. During a network interruption, the standalone Android app keeps screen capture active and automatically retries for up to three minutes (six attempts maximum). A new connection may lose the previous conversation context. Tap Stop to cancel recovery.
 
+### Android screen annotations
+
+Use the same release of the Android app and the CLI or desktop app. On the phone, open **Settings → Screen annotations** (设置 → 屏幕标注) and allow Skyphone to display over other apps. Voice control also works with this permission off. The same APK can render a standalone session or a computer session over ADB.
+
+Try “Circle the temperature icon and highlight the length row. Explain the difference on screen without tapping.” Text appears as it streams. Marks let touches pass through and fade automatically. Ask to clear them at any time. Android may hide annotations on the lock screen and on protected screens.
+
+For a computer session, connect the phone and start Skyphone as usual. The computer handles sign-in, screen capture and microphone input. The phone receives drawing instructions over a temporary ADB connection. A missing or older APK leaves ordinary control available.
+
 <a id="desktop-app"></a>
 
 ## From your computer

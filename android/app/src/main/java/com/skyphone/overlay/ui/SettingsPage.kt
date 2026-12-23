@@ -3,6 +3,8 @@ package com.skyphone.overlay.ui
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.Settings
 import android.text.InputType
@@ -65,6 +67,7 @@ private fun LinearLayout.field(title: String, placeholder: String, initial: Stri
 fun MainActivity.settingsPage(page: Page) = stack().apply {
     gravity = Gravity.TOP
     val title = when (page) {
+        Page.MARKS -> "屏幕标注"
         Page.ACCOUNT -> "账号"
         Page.NETWORK -> "网络"
         Page.TOOLS -> "诊断与测试"
@@ -95,6 +98,10 @@ fun MainActivity.settingsPage(page: Page) = stack().apply {
                     prefs.edit().putBoolean("single_app", !single).apply()
                     show(page)
                 }
+            }
+            row("屏幕标注", if (!Settings.canDrawOverlays(context)) "待授权"
+                else if (prefs.getBoolean("marks_text", true) || prefs.getBoolean("marks_shapes", true)) "已开启" else "已关闭") {
+                show(Page.MARKS)
             }
             row("重看新手引导") { startGuide() }
             section("系统权限")
@@ -205,6 +212,44 @@ fun MainActivity.settingsPage(page: Page) = stack().apply {
                 }
             }, 30)
             put(button("清除代理") { save("") }, 12)
+        }
+        Page.MARKS -> {
+            section("显示权限")
+            row("悬浮窗", if (Settings.canDrawOverlays(context)) "已允许" else "去开启") {
+                open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri()))
+            }
+            section("标注内容")
+            fun toggle(title: String, key: String) {
+                val control = android.widget.Switch(context).apply {
+                    text = title
+                    textSize = 17f
+                    setTextColor(ink)
+                    isChecked = prefs.getBoolean(key, true)
+                    minimumHeight = dp(60)
+                    setOnCheckedChangeListener { _, checked ->
+                        prefs.edit { putBoolean(key, checked) }
+                        com.skyphone.overlay.marks.MarkWindow.current?.clear()
+                    }
+                }
+                put(control)
+                put(View(context).apply { setBackgroundColor(edge) }, h = 1)
+            }
+            toggle("文字回复", "marks_text")
+            toggle("圈选与高亮", "marks_shapes")
+            section("显示样式")
+            fun choice(title: String, key: String, values: IntArray, labels: Array<String>, default: Int) {
+                val index = values.indexOf(prefs.getInt(key, default)).coerceAtLeast(0)
+                row(title, labels[index]) {
+                    AlertDialog.Builder(this@settingsPage).setTitle(title)
+                        .setSingleChoiceItems(labels, index) { dialog, which ->
+                            prefs.edit { putInt(key, values[which]) }
+                            dialog.dismiss()
+                            show(Page.MARKS)
+                        }.show()
+                }
+            }
+            choice("文字大小", "marks_size", intArrayOf(14, 16, 19), arrayOf("小", "标准", "大"), 16)
+            choice("停留时间", "marks_seconds", intArrayOf(0, 5, 15, 30), arrayOf("自动", "5 秒", "15 秒", "30 秒"), 0)
         }
         Page.TOOLS -> {
             section("屏幕共享")

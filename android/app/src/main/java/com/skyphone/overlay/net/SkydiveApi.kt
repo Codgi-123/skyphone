@@ -1,5 +1,6 @@
 package com.skyphone.overlay.net
 
+import com.skyphone.overlay.marks.MarkProtocol
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -79,6 +80,7 @@ object SkydiveApi {
         offerSdp: String,
         model: String = DEFAULT_MODEL,
         reasoningEffort: String = "low",
+        marks: Boolean = false,
     ): JSONObject {
         val computer = JSONObject()
             .put("platform", "macos")
@@ -104,6 +106,7 @@ object SkydiveApi {
             .put("model", model)
             .put("context", ANDROID_SESSION_CONTEXT)
             .put("computer", computer)
+        if (marks) MarkProtocol.enable(session)
         val transport = JSONObject()
             .put("type", "webrtc")
             .put("sdp", offerSdp)
@@ -118,8 +121,9 @@ object SkydiveApi {
         offerSdp: String,
         model: String = DEFAULT_MODEL,
         reasoningEffort: String = "low",
+        marks: Boolean = false,
     ): HandshakeResult {
-        val body = buildHandshakeBody(offerSdp, model, reasoningEffort).toString()
+        val body = buildHandshakeBody(offerSdp, model, reasoningEffort, marks).toString()
         val req = Request.Builder()
             .url(DEFAULT_SD_URL)
             .header("Authorization", "Bearer ${creds.accessToken}")

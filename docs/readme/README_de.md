@@ -52,6 +52,14 @@ Ab Android 13 läuft die signierte APK eigenständig ohne Computer, USB oder ADB
 
 Während der Sitzung werden Ton und Bildschirm an die Cloud übertragen. Auch bei stummgeschaltetem Mikrofon bleibt der Bildschirm freigegeben. Beende die Sitzung, um die Freigabe zu stoppen.
 
+### Bildschirmmarkierungen auf Android
+
+Verwenden Sie dieselbe Version der Android-App und der CLI oder Desktop-App. Erlauben Sie Skyphone auf dem Smartphone unter **Einstellungen → Bildschirmmarkierungen** (设置 → 屏幕标注), Inhalte über anderen Apps anzuzeigen. Die Sprachsteuerung funktioniert auch ohne diese Berechtigung. Dieselbe APK unterstützt Sitzungen auf dem Smartphone und über ADB.
+
+Probieren Sie in der Einheitenumrechnung des Taschenrechners „Kreise das Temperatursymbol ein und hebe die Zeile für Länge hervor. Erkläre den Unterschied auf dem Bildschirm, ohne etwas anzutippen.“ Der Text erscheint nach und nach. Markierungen lassen Berührungen durch und verschwinden automatisch oder auf Zuruf. Android kann sie auf dem Sperrbildschirm und in geschützten Ansichten ausblenden.
+
+Bei einer Sitzung vom Computer aus übernimmt dieser Anmeldung, Bildschirmaufnahme und Mikrofoneingabe. Die Zeichenbefehle gelangen über eine temporäre ADB-Verbindung zum Smartphone. Die normale Steuerung funktioniert auch mit einer älteren APK oder ohne installierte APK.
+
 <a id="desktop-app"></a>
 
 ## Vom Computer aus

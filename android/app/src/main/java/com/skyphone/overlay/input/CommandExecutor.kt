@@ -6,6 +6,7 @@ import android.os.SystemClock
 import com.skyphone.overlay.OverlayLog
 import com.skyphone.overlay.capture.Geometry
 import com.skyphone.overlay.capture.ScreenGeometry
+import com.skyphone.overlay.marks.MarkProtocol
 import com.skyphone.overlay.webrtc.RemoteCommandUpdate
 import com.skyphone.overlay.webrtc.SkydiveRtcClient
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ class CommandExecutor internal constructor(
     private val wallClock: () -> Long = { System.currentTimeMillis() },
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
     private val canDispatchPhysical: () -> Boolean = { true },
+    private val renderMark: ((String, JSONObject) -> Boolean)? = null,
 ) {
     constructor(
         context: Context,
@@ -40,6 +42,7 @@ class CommandExecutor internal constructor(
         onAfterAction: () -> Unit = {},
         onStopCommand: () -> Unit = {},
         canDispatchPhysical: () -> Boolean = { true },
+        renderMark: ((String, JSONObject) -> Boolean)? = null,
     ) : this(
         geometryProvider = { Geometry.current(context) },
         overlayBoundsProvider = {
@@ -50,6 +53,7 @@ class CommandExecutor internal constructor(
         onAfterAction = onAfterAction,
         onStopCommand = onStopCommand,
         canDispatchPhysical = canDispatchPhysical,
+        renderMark = renderMark,
     )
 
     private var cursorVx = 240.0
@@ -99,7 +103,12 @@ class CommandExecutor internal constructor(
                 Outcome(false, "session_hung_up", "after_hangup")
             } else {
                 try {
-                    executeOne(u.command)
+                    val type = u.command.optString("type")
+                    when {
+                        MarkProtocol.supports(type) && renderMark != null -> Outcome(renderMark(u.commandId, u.command))
+                        MarkProtocol.isDrawing(u.command) -> Outcome(false, "unsupported_drawing")
+                        else -> executeOne(u.command)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {

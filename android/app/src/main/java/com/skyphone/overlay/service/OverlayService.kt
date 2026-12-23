@@ -20,6 +20,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Display
+import com.skyphone.overlay.marks.MarkWindow
 import com.skyphone.overlay.MainActivity
 import com.skyphone.overlay.OverlayLog
 import com.skyphone.overlay.capture.Geometry
@@ -112,6 +113,7 @@ class OverlayService : Service() {
     private var mediaProjection: MediaProjection? = null
     private var capturer: ProjectionCapturer? = null
     private var rtcClient: SkydiveRtcClient? = null
+    private var marks: MarkWindow? = null
     private var executor: CommandExecutor? = null
     private var sessionJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -202,6 +204,7 @@ class OverlayService : Service() {
         muted = false
         created = false
         sampled = false
+        if (MarkWindow.current != null) return fail("请先结束电脑标注会话")
         val loaded = AuthManager.load(this)
         if (loaded == null || (loaded.isExpired() && loaded.refreshToken.isNullOrBlank())) {
             return fail("请重新连接账号")
@@ -244,6 +247,9 @@ class OverlayService : Service() {
             acquire(30 * 60 * 1000L)
         }
 
+        if (prefs.getBoolean("marks_text", true) || prefs.getBoolean("marks_shapes", true)) {
+            marks = MarkWindow.open(this)
+        }
         lateinit var rtc: SkydiveRtcClient
         rtc = SkydiveRtcClient(this) { event ->
             if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -278,6 +284,7 @@ class OverlayService : Service() {
                 if (rtcClient === rtc && created && sampled) setStatus(SessionStatus.CONNECTED)
             },
             canDispatchPhysical = { healthGuard.canDispatchPhysical },
+            renderMark = marks?.let { it::ready },
         )
 
         fun connect() {
@@ -307,7 +314,7 @@ class OverlayService : Service() {
                         accountRejected = true
                         return@launch fail("登录已失效，请重新登录")
                     }
-                    rtc.connect(creds, proxyUrl, model)
+                    rtc.connect(creds, proxyUrl, model, marks = marks != null)
                 } catch (e: Exception) {
                     if (rtcClient !== rtc || e is kotlinx.coroutines.CancellationException) return@launch
                     OverlayLog.e("Skydive 建联失败", e)
@@ -361,6 +368,7 @@ class OverlayService : Service() {
         while (commandChannel.tryReceive().isSuccess) { /* Never replay old gestures. */ }
         resetStatus?.let { handler.removeCallbacks(it) }
         resetStatus = null
+        marks?.clear()
         rtcClient?.disconnectPeerOnly()
         setStatus(SessionStatus.CONNECTING)
         val label = if (muted) "正在重连 · 已静音" else "正在重连"
@@ -440,6 +448,7 @@ class OverlayService : Service() {
                 ready()
                 capturer?.nudgeFrame()
             }
+            is RtcEvent.MarkPreview -> marks?.preview(event.update)
             is RtcEvent.CommandBatch -> {
                 val hasSessionTerminal = event.updates.any {
                     val type = it.command.optString("type")
@@ -531,6 +540,7 @@ class OverlayService : Service() {
                 if (displayId != Display.DEFAULT_DISPLAY) return
                 val geo = Geometry.current(this@OverlayService)
                 if (geo.rotation != currentRotation) {
+                    marks?.clear()
                     currentRotation = geo.rotation
                     OverlayLog.i(
                         "Display rotation changed -> ${geo.rotation}; " +
@@ -583,6 +593,8 @@ class OverlayService : Service() {
         runCatching { audio?.close() }
         audio = null
         executor = null
+        marks?.close()
+        marks = null
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
         wakeLock = null
         status = SessionStatus.DISCONNECTED

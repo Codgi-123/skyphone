@@ -175,9 +175,6 @@ class CommandExecutorTest {
             sleeper = { sleptMs += it },
         )
         val displayCommands = listOf(
-            """{"type":"computer.label","text":"Search"}""",
-            """{"type":"computer.clear"}""",
-            """{"type":"computer.drawing.stroke","points":[]}""",
             """{"type":"computer.move","x":120,"y":300}""",
             """{"type":"computer.wait"}""",
             """{"type":"computer.text","text":""}""",

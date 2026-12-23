@@ -25,7 +25,7 @@ import com.skyphone.overlay.ui.*
 import com.skyphone.overlay.webrtc.SkydiveRtcClient
 import kotlinx.coroutines.*
 
-enum class Page { HOME, GUIDE, SETTINGS, ACCOUNT, NETWORK, TOOLS, LOG }
+enum class Page { HOME, GUIDE, SETTINGS, ACCOUNT, NETWORK, TOOLS, LOG, MARKS }
 
 class MainActivity : Activity() {
     companion object {
@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         signIn.expirePending()
         refreshAccount()
         if (page == Page.HOME && (signIn.waiting || signIn.exchanging)) show(Page.ACCOUNT)
-        else if (page == Page.SETTINGS || page == Page.ACCOUNT ||
+        else if (page == Page.SETTINGS || page == Page.MARKS || page == Page.ACCOUNT ||
             (page == Page.HOME && status.active)) show(page)
         maybeRefreshAccount()
         frame.removeCallbacks(refresh)
